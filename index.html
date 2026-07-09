@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Tecnología Médica</title>
+<style>
+  :root{
+    --cream:#fffdf7;
+    --pink1:#ffd6e8;
+    --pink2:#ffb8d2;
+    --pink3:#e58fb0;
+    --dark:#6b4a5a;
+    --bar-bg:#f3e3ea;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background:var(--cream);
+    margin:0;
+    padding:28px 20px 120px;
+    color:var(--dark);
+  }
+  .wrap{max-width:1600px;margin:0 auto;}
+  h1{
+    text-align:center;
+    font-size:1.9em;
+    font-weight:800;
+    margin:0 0 6px;
+    color:var(--dark);
+  }
+  .subtitle{
+    text-align:center;
+    font-size:0.85em;
+    color:#9c7a89;
+    margin-bottom:22px;
+  }
+  .hint{
+    text-align:center;
+    font-size:0.85em;
+    color:#9c7a89;
+    margin:-8px 0 22px;
+  }
+
+  .malla-row{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:14px;
+    margin-bottom:16px;
+  }
+  @media (max-width: 900px){
+    .malla-row{
+      grid-template-columns:repeat(5, minmax(170px, 1fr));
+      overflow-x:auto;
+      padding-bottom:8px;
+    }
+  }
+
+  .semester{min-width:0;}
+  .semester-head{
+    margin-bottom:8px;
+  }
+  .semester-head h2{
+    margin:0 0 6px;
+    font-size:0.95em;
+    font-weight:800;
+    text-align:center;
+    color:var(--dark);
+  }
+  .sem-progress-label{
+    text-align:center;
+    font-size:0.68em;
+    font-weight:700;
+    color:#9c7a89;
+    margin-bottom:4px;
+  }
+  .sem-progress-outer{
+    background:var(--bar-bg);
+    border-radius:999px;
+    height:6px;
+    overflow:hidden;
+  }
+  .sem-progress-inner{
+    background:linear-gradient(90deg,var(--pink3),var(--dark));
+    height:100%;
+    width:0%;
+    transition:width .3s ease;
+  }
+
+  .cards{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .card{
+    border-radius:12px;
+    padding:9px 10px 8px;
+    cursor:pointer;
+    position:relative;
+    transition:transform .1s ease, filter .15s ease, box-shadow .15s ease;
+    box-shadow:0 1px 2px rgba(107,74,90,0.15);
+  }
+  .card:hover{transform:translateY(-1px); filter:brightness(1.04);}
+  .card:active{transform:scale(0.98);}
+
+  .card.cat-ciencias{background:var(--pink3); color:#fff;}
+  .card.cat-formacion{background:var(--pink2); color:var(--dark);}
+  .card.cat-gestion{background:var(--pink1); color:var(--dark);}
+  .card.cat-profesional{background:var(--dark); color:var(--cream);}
+
+  .card.locked{opacity:0.5; filter:grayscale(0.35);}
+  .card.locked:hover{transform:none; filter:grayscale(0.35);}
+
+  .card.done{
+    box-shadow:0 0 0 3px #6b4a5a, 0 2px 6px rgba(107,74,90,0.35);
+  }
+
+  .card.dimmed{opacity:0.22;}
+  .card.chain{box-shadow:0 0 0 3px var(--dark);}
+  .card.selected{box-shadow:0 0 0 3px var(--pink3), 0 0 0 6px var(--dark);}
+
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:5px;
+  }
+  .code{
+    font-size:0.62em;
+    font-weight:800;
+    letter-spacing:0.02em;
+    opacity:0.85;
+    text-transform:uppercase;
+  }
+  .credits-badge{
+    font-size:0.65em;
+    font-weight:800;
+    background:rgba(255,255,255,0.35);
+    border-radius:999px;
+    padding:1px 7px;
+    line-height:1.4;
+  }
+  .card.cat-gestion .credits-badge,
+  .card.cat-formacion .credits-badge{
+    background:rgba(107,74,90,0.15);
+  }
+  .card-title{
+    font-size:0.78em;
+    font-weight:700;
+    line-height:1.22;
+    margin-bottom:6px;
+    min-height:2.4em;
+  }
+  .prereqs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+    margin-bottom:2px;
+  }
+  .prereq-chip{
+    font-size:0.6em;
+    font-weight:700;
+    background:rgba(255,255,255,0.4);
+    border-radius:999px;
+    padding:2px 7px 2px 6px;
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+  }
+  .card.cat-gestion .prereq-chip,
+  .card.cat-formacion .prereq-chip{
+    background:rgba(107,74,90,0.12);
+  }
+  .prereq-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:currentColor;
+    opacity:0.6;
+    display:inline-block;
+  }
+  .status-icon{
+    position:absolute;
+    bottom:7px;
+    right:8px;
+    width:16px;
+    height:16px;
+    opacity:0.9;
+  }
+
+  .legend-panel{
+    display:none;
+    max-width:520px;
+    margin:0 auto 24px;
+    background:#fff;
+    border:1.5px solid var(--pink2);
+    border-radius:14px;
+    padding:14px 18px;
+    font-size:0.82em;
+  }
+  .legend-panel.open{display:block;}
+  .legend-row{display:flex;align-items:center;gap:8px;margin:6px 0;}
+  .legend-swatch{width:14px;height:14px;border-radius:4px;flex-shrink:0;}
+
+  .bottom-bar{
+    position:fixed;
+    bottom:18px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(255,253,247,0.9);
+    backdrop-filter:blur(10px);
+    border:1.5px solid var(--pink2);
+    border-radius:999px;
+    padding:10px 16px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    box-shadow:0 6px 24px rgba(107,74,90,0.18);
+    z-index:50;
+    flex-wrap:wrap;
+    justify-content:center;
+    max-width:94vw;
+  }
+  .stat{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:0.8em;
+    color:var(--dark);
+  }
+  .stat b{font-size:1.05em;}
+  .stat-icon{
+    width:20px;height:20px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;
+    background:var(--pink1);
+    flex-shrink:0;
+  }
+  .bar-btn{
+    border:none;
+    border-radius:999px;
+    padding:9px 16px;
+    font-weight:700;
+    font-size:0.8em;
+    cursor:pointer;
+  }
+  .bar-btn.prereq-btn{background:var(--pink3); color:#fff;}
+  .bar-btn.prereq-btn.active{background:var(--dark);}
+  .bar-btn.legend-btn{background:var(--pink1); color:var(--dark);}
+  .bar-btn.reset-btn{background:#f0dede; color:#a34848;}
+  .bar-btn.clear-btn{background:var(--pink2); color:var(--dark); display:none;}
+
+  .toast{
+    position:fixed;
+    bottom:90px;
+    left:50%;
+    transform:translateX(-50%) translateY(10px);
+    background:var(--dark);
+    color:#fff;
+    padding:11px 20px;
+    border-radius:12px;
+    font-size:0.85em;
+    max-width:90%;
+    text-align:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:999;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Malla Tecnología Médica</h1>
+  <div class="subtitle">Mención Imagenología y Física Médica</div>
+  <div class="hint" id="modeHint">Haz clic en un ramo para marcarlo como aprobado.</div>
+
+  <div class="legend-panel" id="legendPanel">
+    <div class="legend-row"><span class="legend-swatch" style="background:var(--pink3)"></span>Ciencias Básicas</div>
+    <div class="legend-row"><span class="legend-swatch" style="background:var(--pink2)"></span>Formación General / Sello</div>
+    <div class="legend-row"><span class="legend-swatch" style="background:var(--pink1)"></span>Gestión, Salud Pública e Informática</div>
+    <div class="legend-row"><span class="legend-swatch" style="background:var(--dark)"></span>Núcleo Profesional Imagenología</div>
+  </div>
+
+  <div id="semesters"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="bottom-bar">
+  <div class="stat"><span class="stat-icon">🪙</span><div><b id="creditStat">0/300</b><br>Créditos</div></div>
+  <div class="stat"><span class="stat-icon">📘</span><div><b id="courseStat">0/53</b><br>Asignaturas</div></div>
+  <div class="stat"><span class="stat-icon">🌀</span><div><b id="pctStat">0%</b><br>Progreso</div></div>
+  <button class="bar-btn prereq-btn" id="modePrereqBtn">Ver prerrequisitos</button>
+  <button class="bar-btn clear-btn" id="clearSelectionBtn">Limpiar selección</button>
+  <button class="bar-btn legend-btn" id="legendBtn">Categorías</button>
+  <button class="bar-btn reset-btn" id="resetBtn">Reiniciar</button>
+</div>
+
+<script>
+const COURSES = [
+  {id:"c1",name:"Química General y Orgánica",code:"DQUI 1049",sem:1,req:[],credits:8,cat:"ciencias"},
+  {id:"c2",name:"Antropología",code:"FORI 0001",sem:1,req:[],credits:3,cat:"formacion"},
+  {id:"c3",name:"Introducción a la Tecnología Médica",code:"TMED A003",sem:1,req:[],credits:5,cat:"gestion"},
+  {id:"c4",name:"Biología Celular",code:"DBIO 1091",sem:1,req:[],credits:5,cat:"ciencias"},
+  {id:"c5",name:"Matemática Básica",code:"DCEX 0001",sem:1,req:[],credits:5,cat:"ciencias"},
+  {id:"c6",name:"Integrado de Habilidades Científicas",code:"TMED A004",sem:1,req:[],credits:4,cat:"gestion"},
+
+  {id:"c7",name:"Bioquímica General",code:"DBIO 1092",sem:2,req:["c1"],credits:7,cat:"ciencias"},
+  {id:"c8",name:"Morfología Básica",code:"DMOR 0030",sem:2,req:[],credits:5,cat:"ciencias"},
+  {id:"c9",name:"Ética",code:"FORI 0002",sem:2,req:["c2"],credits:3,cat:"formacion"},
+  {id:"c10",name:"Tecnología Médica en el Equipo de Salud",code:"TMED B003",sem:2,req:["c3"],credits:4,cat:"gestion"},
+  {id:"c11",name:"Bioseguridad y Procedimientos de Apoyo Diagnóstico",code:"TMED B004",sem:2,req:[],credits:6,cat:"gestion"},
+  {id:"c12",name:"Psicología de Atención al Paciente",code:"TMED B005",sem:2,req:[],credits:5,cat:"formacion"},
+
+  {id:"c13",name:"Integrado Fisiología-Fisiopatología-Farmacología I",code:"DMOR 0017",sem:3,req:["c7"],credits:8,cat:"ciencias"},
+  {id:"c14",name:"Salud Poblacional",code:"DSPU 0012",sem:3,req:[],credits:4,cat:"gestion"},
+  {id:"c15",name:"Infectología Básica",code:"TMED C007",sem:3,req:["c8"],credits:6,cat:"ciencias"},
+  {id:"c16",name:"Fundamentos de Física Médica",code:"TMED C011",sem:3,req:["c5"],credits:6,cat:"ciencias"},
+  {id:"c17",name:"Matemática Integrada a la Imagenología Médica",code:"TMED C012",sem:3,req:["c5"],credits:6,cat:"ciencias"},
+
+  {id:"c18",name:"Integrado Fisiología-Fisiopatología-Farmacología II",code:"DMOR 0018",sem:4,req:["c13"],credits:8,cat:"ciencias"},
+  {id:"c19",name:"Bioética",code:"DEBI 0002",sem:4,req:[],credits:3,cat:"formacion"},
+  {id:"c20",name:"Epidemiología",code:"DSPU 0014",sem:4,req:["c14"],credits:4,cat:"gestion"},
+  {id:"c21",name:"Física Médica I",code:"TMED D012",sem:4,req:["c16"],credits:6,cat:"ciencias"},
+  {id:"c22",name:"Anatomía Imagenológica",code:"TMED D013",sem:4,req:["c8"],credits:5,cat:"ciencias"},
+  {id:"c23",name:"Hito Evaluativo Integrativo",code:"TMED D007",sem:4,req:[],semReq:[2,3],credits:4,cat:"profesional"},
+
+  {id:"c24",name:"Persona y Sociedad",code:"FORI 0003",sem:5,req:["c9"],credits:3,cat:"formacion"},
+  {id:"c25",name:"Informática Aplicada a Imagenología y Física Médica",code:"TMED E031",sem:5,req:["c17"],credits:3,cat:"gestion"},
+  {id:"c26",name:"Bioestadística",code:"DCEX 0005",sem:5,req:["c5"],credits:5,cat:"ciencias"},
+  {id:"c27",name:"Física Médica II",code:"TMED E032",sem:5,req:["c21"],credits:5,cat:"ciencias"},
+  {id:"c28",name:"Técnicas Radiológicas I",code:"TMED E033",sem:5,req:["c22","c21"],credits:9,cat:"profesional"},
+  {id:"c29",name:"Anatomía Imagenológica Integrada",code:"TMED E034",sem:5,req:["c22"],credits:5,cat:"ciencias"},
+
+  {id:"c30",name:"Gestión en Equipos para el Alto Desempeño",code:"ELECDGEE02",sem:6,req:[],credits:4,cat:"gestion"},
+  {id:"c31",name:"Electivo I: Formación Integral",code:"ELECFORI01",sem:6,req:[],credits:3,cat:"formacion"},
+  {id:"c32",name:"Radiobiología y Protección Radiológica",code:"TMED F029",sem:6,req:["c27"],credits:5,cat:"profesional"},
+  {id:"c33",name:"Técnicas Radiológicas II",code:"TMED F030",sem:6,req:["c27","c28"],credits:9,cat:"profesional"},
+  {id:"c34",name:"Gestión de Calidad en Imagenología y Física Médica",code:"TMED F031",sem:6,req:[],credits:4,cat:"gestion"},
+  {id:"c35",name:"Imagenología Patológica",code:"TMED F032",sem:6,req:["c29"],credits:5,cat:"profesional"},
+
+  {id:"c36",name:"Electivo II: Formación Integral",code:"ELECFORI02",sem:7,req:[],credits:3,cat:"formacion"},
+  {id:"c37",name:"Metodología de la Investigación",code:"DSPU 0011",sem:7,req:[],credits:4,cat:"gestion"},
+  {id:"c38",name:"Medicina Nuclear",code:"TMED G021",sem:7,req:["c32","c33"],credits:7,cat:"profesional"},
+  {id:"c39",name:"Ultrasonido",code:"TMED G022",sem:7,req:["c35"],credits:8,cat:"profesional"},
+  {id:"c40",name:"Tomografía Computada I",code:"TMED G023",sem:7,req:["c33","c35"],credits:8,cat:"profesional"},
+
+  {id:"c41",name:"Electivo III: Formación Integral",code:"ELECFORI03",sem:8,req:[],credits:4,cat:"formacion"},
+  {id:"c42",name:"Tomografía Computada II",code:"TMED H027",sem:8,req:["c40"],credits:6,cat:"profesional"},
+  {id:"c43",name:"Salud Digital",code:"FACU 0004",sem:8,req:[],credits:3,cat:"gestion"},
+  {id:"c44",name:"Radioterapia",code:"TMED H031",sem:8,req:["c40"],credits:6,cat:"profesional"},
+  {id:"c45",name:"Resonancia Magnética",code:"TMED H032",sem:8,req:["c35"],credits:7,cat:"profesional"},
+  {id:"c46",name:"Hito Evaluativo Integrativo Profesional",code:"TMED H023",sem:8,req:[],semReq:[6,7],credits:4,cat:"profesional"},
+
+  {id:"c47",name:"Gestión de Carrera y Desarrollo Profesional",code:"ELECDGEE03",sem:9,req:[],credits:4,cat:"gestion"},
+  {id:"c48",name:"Análisis Clínico Integrado",code:"TMED I012",sem:9,req:["c42","c45"],credits:7,cat:"profesional"},
+  {id:"c49",name:"Taller de Investigación Aplicado en Tecnología Médica",code:"TMED I013",sem:9,req:[],semReq:[7,8],credits:7,cat:"profesional"},
+  {id:"c50",name:"Electivo I",code:"ELETMEDI01",sem:9,req:[],credits:4,cat:"gestion"},
+  {id:"c51",name:"Electivo II",code:"ELETMEDI02",sem:9,req:[],credits:4,cat:"gestion"},
+  {id:"c52",name:"Sistemas de Acreditación en Imagenología y Física Médica",code:"TMED I014",sem:9,req:[],credits:4,cat:"gestion"},
+
+  {id:"c53",name:"Internado",code:"TMED J005",sem:10,req:[],semReq:[7,8],credits:30,cat:"profesional"},
+];
+
+const SEM_LABELS = {1:"1er Semestre",2:"2do Semestre",3:"3er Semestre",4:"4to Semestre",5:"5to Semestre",6:"6to Semestre",7:"7mo Semestre",8:"8vo Semestre",9:"9no Semestre",10:"10mo Semestre"};
+const byId = Object.fromEntries(COURSES.map(c=>[c.id,c]));
+const STORAGE_KEY = 'malla-tecmed-progress';
+
+let state = {};
+let mode = 'complete';
+let selectedId = null;
+let chainIds = new Set();
+
+function coursesInSem(sem){ return COURSES.filter(c=>c.sem===sem); }
+
+function isUnlocked(course){
+  const reqOk = course.req.every(id => state[id]);
+  let semOk = true;
+  if(course.semReq){
+    semOk = course.semReq.every(s => coursesInSem(s).every(c => state[c.id]));
+  }
+  return reqOk && semOk;
+}
+
+function missingLabel(course){
+  const missing = course.req.filter(id => !state[id]).map(id => byId[id].name);
+  let semMissing = [];
+  if(course.semReq){
+    course.semReq.forEach(s=>{
+      if(!coursesInSem(s).every(c=>state[c.id])) semMissing.push('Semestre '+s+' completo');
+    });
+  }
+  return [...missing, ...semMissing].join(", ");
+}
+
+function computeChain(course){
+  const result = new Set();
+  function walk(c){
+    c.req.forEach(id=>{
+      if(!result.has(id)){ result.add(id); walk(byId[id]); }
+    });
+    if(c.semReq){
+      c.semReq.forEach(s=>{
+        coursesInSem(s).forEach(sc=>{
+          if(!result.has(sc.id)){ result.add(sc.id); walk(sc); }
+        });
+      });
+    }
+  }
+  walk(course);
+  return result;
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? JSON.parse(raw) : {};
+  }catch(e){ state = {}; }
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e){ console.error('No se pudo guardar el progreso', e); }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 10V8a6 6 0 1112 0v2h1a1 1 0 011 1v9a1 1 0 01-1 1H5a1 1 0 01-1-1v-9a1 1 0 011-1h1zm2 0h8V8a4 4 0 10-8 0v2z" fill="currentColor" opacity="0.85"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="11" fill="currentColor" opacity="0.9"/><path d="M7 12.5l3 3 7-7" stroke="var(--cream)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function render(){
+  const container = document.getElementById('semesters');
+  container.innerHTML = '';
+  const row1 = document.createElement('div'); row1.className='malla-row';
+  const row2 = document.createElement('div'); row2.className='malla-row';
+
+  for(let s=1; s<=10; s++){
+    const list = coursesInSem(s);
+    if(list.length===0) continue;
+    const col = document.createElement('div');
+    col.className = 'semester';
+
+    const head = document.createElement('div');
+    head.className = 'semester-head';
+    const h2 = document.createElement('h2');
+    h2.textContent = SEM_LABELS[s];
+    head.appendChild(h2);
+
+    const semCredits = list.reduce((a,c)=>a+c.credits,0);
+    const semDone = list.filter(c=>state[c.id]).reduce((a,c)=>a+c.credits,0);
+    const lbl = document.createElement('div');
+    lbl.className = 'sem-progress-label';
+    lbl.textContent = semDone + ' / ' + semCredits + ' créditos';
+    head.appendChild(lbl);
+    const barOuter = document.createElement('div'); barOuter.className='sem-progress-outer';
+    const barInner = document.createElement('div'); barInner.className='sem-progress-inner';
+    barInner.style.width = (semCredits? (semDone/semCredits*100):0) + '%';
+    barOuter.appendChild(barInner);
+    head.appendChild(barOuter);
+    col.appendChild(head);
+
+    const cardsWrap = document.createElement('div');
+    cardsWrap.className = 'cards';
+
+    list.forEach(course=>{
+      const done = !!state[course.id];
+      const unlocked = isUnlocked(course);
+      const card = document.createElement('div');
+      let cls = 'card cat-' + course.cat;
+      if(!unlocked && !done) cls += ' locked';
+      if(done) cls += ' done';
+      if(mode==='prereq' && selectedId){
+        if(course.id===selectedId) cls += ' selected';
+        else if(chainIds.has(course.id)) cls += ' chain';
+        else cls += ' dimmed';
+      }
+      card.className = cls;
+
+      const top = document.createElement('div'); top.className='card-top';
+      const code = document.createElement('span'); code.className='code'; code.textContent = course.code;
+      const badge = document.createElement('span'); badge.className='credits-badge'; badge.textContent = course.credits;
+      top.appendChild(code); top.appendChild(badge);
+      card.appendChild(top);
+
+      const title = document.createElement('div'); title.className='card-title'; title.textContent = course.name;
+      card.appendChild(title);
+
+      const chipsWrap = document.createElement('div'); chipsWrap.className='prereqs';
+      course.req.forEach(rid=>{
+        const chip = document.createElement('span'); chip.className='prereq-chip';
+        chip.innerHTML = byId[rid].code + '<span class="prereq-dot"></span>';
+        chipsWrap.appendChild(chip);
+      });
+      if(course.semReq){
+        const chip = document.createElement('span'); chip.className='prereq-chip';
+        chip.textContent = 'Sem ' + course.semReq.join(' y ') + ' aprob.';
+        chipsWrap.appendChild(chip);
+      }
+      if(chipsWrap.children.length) card.appendChild(chipsWrap);
+
+      const icon = document.createElement('span'); icon.className='status-icon';
+      icon.innerHTML = done ? CHECK_SVG : (unlocked ? '' : LOCK_SVG);
+      card.appendChild(icon);
+
+      card.addEventListener('click', ()=> onCardClick(course));
+      cardsWrap.appendChild(card);
+    });
+
+    col.appendChild(cardsWrap);
+    (s<=5 ? row1 : row2).appendChild(col);
+  }
+  container.appendChild(row1);
+  container.appendChild(row2);
+  updateStats();
+}
+
+function onCardClick(course){
+  if(mode==='prereq'){
+    if(selectedId===course.id){
+      selectedId=null; chainIds=new Set();
+    } else {
+      selectedId = course.id;
+      chainIds = computeChain(course);
+      if(chainIds.size===0) showToast(course.name + ' no tiene prerrequisitos.');
+    }
+    document.getElementById('clearSelectionBtn').style.display = selectedId ? 'inline-block' : 'none';
+    render();
+    return;
+  }
+  const done = !!state[course.id];
+  if(done){
+    state[course.id] = false;
+  } else {
+    if(!isUnlocked(course)){
+      showToast('Requiere: ' + missingLabel(course));
+      return;
+    }
+    state[course.id] = true;
+  }
+  saveState();
+  render();
+}
+
+function updateStats(){
+  const totalCourses = COURSES.length;
+  const doneCourses = COURSES.filter(c=>state[c.id]).length;
+  const totalCredits = COURSES.reduce((a,c)=>a+c.credits,0);
+  const doneCredits = COURSES.filter(c=>state[c.id]).reduce((a,c)=>a+c.credits,0);
+  const pct = Math.round((doneCredits/totalCredits)*100);
+  document.getElementById('creditStat').textContent = doneCredits + '/' + totalCredits;
+  document.getElementById('courseStat').textContent = doneCourses + '/' + totalCourses;
+  document.getElementById('pctStat').textContent = pct + '%';
+}
+
+function setMode(newMode){
+  mode = newMode;
+  selectedId = null; chainIds = new Set();
+  document.getElementById('modePrereqBtn').classList.toggle('active', mode==='prereq');
+  document.getElementById('clearSelectionBtn').style.display = 'none';
+  document.getElementById('modeHint').textContent = mode==='complete'
+    ? 'Haz clic en un ramo para marcarlo como aprobado.'
+    : 'Haz clic en un ramo para ver toda su cadena de prerrequisitos resaltada.';
+  render();
+}
+
+document.getElementById('modePrereqBtn').addEventListener('click', ()=>{
+  setMode(mode==='complete' ? 'prereq' : 'complete');
+});
+document.getElementById('clearSelectionBtn').addEventListener('click', ()=>{
+  selectedId=null; chainIds=new Set();
+  document.getElementById('clearSelectionBtn').style.display='none';
+  render();
+});
+document.getElementById('legendBtn').addEventListener('click', ()=>{
+  document.getElementById('legendPanel').classList.toggle('open');
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(confirm('¿Reiniciar todo tu progreso? Esto lo borra permanentemente de este navegador.')){
+    state = {};
+    saveState();
+    render();
+  }
+});
+
+loadState();
+render();
+</script>
+</body>
+</html>
